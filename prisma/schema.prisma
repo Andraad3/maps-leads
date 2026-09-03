@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// Uma busca: "pizzaria" + "Aracaju".
+model Search {
+  id        String      @id @default(cuid())
+  nicho     String
+  cidade    String
+  query     String
+  /// buscando | auditando | pronto | erro
+  status    String      @default("buscando")
+  erro      String?
+  /// chamadas ao Places gastas nesta busca (controle do free tier)
+  apiCalls  Int         @default(0)
+  createdAt DateTime    @default(now())
+  hits      SearchHit[]
+
+  @@index([createdAt])
+}
+
+/// Um negocio. Unico por placeId, reaproveitado entre buscas.
+model Lead {
+  id                 String    @id @default(cuid())
+  placeId            String    @unique
+  nome               String
+  endereco           String?
+  categoria          String?
+  telefone           String?
+  telefoneE164       String?
+  whatsappUrl        String?
+  /// true = link wa.me achado no site; false = inferido de numero movel
+  whatsappConfirmado Boolean   @default(false)
+  site               String?
+  instagram          String?
+  facebook           String?
+  email              String?
+  rating             Float?
+  avaliacoes         Int?
+  mapsUrl            String?
+  lat                Float?
+  lng                Float?
+  businessStatus     String?
+
+  score        Int?
+  /// JSON: [{ sinal, pontos, texto }]
+  scoreMotivos String?
+  /// JSON: resultado bruto de lib/audit.ts
+  audit        String?
+  auditedAt    DateTime?
+
+  /// novo | contactado | respondeu | fechou | descartado
+  status    String      @default("novo")
+  notas     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  hits      SearchHit[]
+  mensagens Message[]
+
+  @@index([score])
+  @@index([status])
+}
+
+/// Qual busca trouxe qual lead.
+model SearchHit {
+  searchId String
+  leadId   String
+  search   Search @relation(fields: [searchId], references: [id], onDelete: Cascade)
+  lead     Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@id([searchId, leadId])
+  @@index([leadId])
+}
+
+/// Mensagem de abordagem gerada.
+model Message {
+  id        String   @id @default(cuid())
+  leadId    String
+  canal     String
+  tom       String
+  assunto   String?
+  texto     String
+  gancho    String?
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+}

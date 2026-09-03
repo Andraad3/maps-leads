@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# maps-leads
 
-## Getting Started
+Você digita o nicho e a cidade. Ela busca os negócios no Google Maps, audita o
+site de cada um, ordena por oportunidade e escreve a mensagem de abordagem.
 
-First, run the development server:
+Roda local, para uso próprio.
+
+## Começar
 
 ```bash
+npm install
+cp .env.example .env   # preencha as duas chaves
+npx prisma db push
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### As duas chaves
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**`GOOGLE_MAPS_API_KEY`** — Google Cloud Console: crie um projeto, ative
+**Places API (New)** e habilite o billing (obrigatório mesmo dentro do free
+tier). Restrinja a chave à Places API.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**`ANTHROPIC_API_KEY`** — [console.anthropic.com](https://console.anthropic.com).
 
-## Learn More
+## O que custa
 
-To learn more about Next.js, take a look at the following resources:
+| | |
+|---|---|
+| Busca (até 60 negócios) | 3 chamadas Text Search **Enterprise** |
+| Free tier | **1.000 chamadas/mês** ≈ 333 buscas completas |
+| Depois do free tier | US$ 35 / 1.000 chamadas → **US$ 0,105 por busca** |
+| Auditoria dos sites | grátis (é fetch direto) |
+| Mensagem gerada | ~US$ 0,015, só quando você pede |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Telefone, site e avaliações são campos do SKU Enterprise, e a cobrança é sempre
+pelo SKU mais alto do request — não dá para baratear tirando um campo só. A home
+mostra quantas chamadas você já gastou no mês.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Como o score funciona
 
-## Deploy on Vercel
+Determinístico, calculado em [`lib/scoring.ts`](lib/scoring.ts). Os pesos estão
+na constante `WEIGHTS` no topo do arquivo — mexa neles quando a lista discordar
+de você. A IA não participa do score, só da redação da mensagem.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Cruza dois eixos:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Necessidade** — sem site (40), site fora do ar ou parqueado (35), sem HTTPS
+  (15), não adaptado para celular (15), lento (10), sem rede social (5).
+- **Qualificação** — negócio movimentado e bem avaliado (15), ou com algum
+  movimento (7). Um negócio que ninguém frequenta não é oportunidade.
+
+E dois cortes: fechado no Google zera o score; sem nenhum canal de contato o
+score não passa de 40.
+
+## O que a ferramenta sabe e o que ela supõe
+
+Duas coisas que a UI distingue de propósito, porque a diferença muda a abordagem:
+
+- **WhatsApp** — chip com borda cheia quando o link `wa.me` foi achado no site
+  do negócio (confirmado); borda tracejada quando foi inferido de um número de
+  celular (provável). Não existe como confirmar sem a API oficial da Meta.
+- **Instagram** — vem do link no site do negócio. Negócio sem site normalmente
+  sai sem Instagram, e isso não é bug.
+
+## Scripts
+
+```bash
+npx tsx scripts/try-places.ts "pizzaria" "Aracaju"   # valida a chave do Google
+npx tsx scripts/try-audit.ts https://site.com        # audita uma URL avulsa
+npx tsx scripts/try-reuso.ts                         # confere o reuso entre buscas
+npx tsx scripts/seed.ts                              # popula com exemplos
+npx tsx scripts/seed.ts --limpar                     # apaga tudo do banco
+```
+
+## Sobre abordar
+
+O fluxo é manual de propósito: a ferramenta escreve, você lê e envia. As regras
+que mantêm isso funcionando estão no system prompt de
+[`lib/message.ts`](lib/message.ts) — dizer de onde veio o contato, citar um
+problema real, não prometer resultado, e parar quando pedirem. Volume alto de
+mensagem idêntica derruba o número antes de dar cliente.
