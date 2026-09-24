@@ -1,14 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verLead } from "@/lib/serialize";
-
-const STATUS_VALIDOS = [
-  "novo",
-  "contactado",
-  "respondeu",
-  "fechou",
-  "descartado",
-] as const;
+import { STATUS_LEAD } from "@/lib/ui";
 
 export async function GET(
   _req: Request,
@@ -41,9 +34,9 @@ export async function PATCH(
   const data: { status?: string; notas?: string } = {};
 
   if (body.status !== undefined) {
-    if (!STATUS_VALIDOS.includes(body.status as never)) {
+    if (!STATUS_LEAD.includes(body.status as never)) {
       return NextResponse.json(
-        { erro: `Status inválido. Use: ${STATUS_VALIDOS.join(", ")}` },
+        { erro: `Status inválido. Use: ${STATUS_LEAD.join(", ")}` },
         { status: 400 },
       );
     }

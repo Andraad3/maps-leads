@@ -22,6 +22,12 @@ tier). Restrinja a chave à Places API.
 
 **`ANTHROPIC_API_KEY`** — [console.anthropic.com](https://console.anthropic.com).
 
+Para a mensagem se apresentar com seus dados, você também pode preencher
+`ABORDAGEM_NOME`, `ABORDAGEM_CIDADE`, `ABORDAGEM_SERVICO` e
+`ABORDAGEM_PORTFOLIO_URL`. Esses campos são opcionais. O link do portfólio não é
+colado automaticamente na primeira abordagem; a mensagem pede permissão para
+mostrar os exemplos.
+
 ## O que custa
 
 | | |
@@ -76,6 +82,8 @@ npx tsx scripts/seed.ts --limpar                     # apaga tudo do banco
 
 O fluxo é manual de propósito: a ferramenta escreve, você lê e envia. As regras
 que mantêm isso funcionando estão no system prompt de
-[`lib/message.ts`](lib/message.ts) — dizer de onde veio o contato, citar um
-problema real, não prometer resultado, e parar quando pedirem. Volume alto de
-mensagem idêntica derruba o número antes de dar cliente.
+[`lib/message.ts`](lib/message.ts) — dizer de onde veio o contato, usar no
+máximo um fato verificado como oportunidade, não prometer resultado, pedir
+permissão e parar quando pedirem. Quando a auditoria não encontra um gancho, a
+abordagem é neutra em vez de inventar um problema. Volume alto de mensagem
+idêntica derruba o número antes de dar cliente.

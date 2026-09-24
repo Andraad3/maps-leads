@@ -54,7 +54,7 @@ model Lead {
   audit        String?
   auditedAt    DateTime?
 
-  /// novo | contactado | respondeu | fechou | descartado
+  /// novo | irei chamar | contactado | respondeu | fechou | descartado
   status    String      @default("novo")
   notas     String?
   createdAt DateTime    @default(now())

@@ -13,6 +13,7 @@ export function faixaScore(score: number | null): {
 
 export const STATUS_LEAD = [
   "novo",
+  "irei chamar",
   "contactado",
   "respondeu",
   "fechou",
