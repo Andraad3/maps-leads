@@ -48,3 +48,9 @@ next-env.d.ts
 *.db-journal
 
 *.pdf
+
+# ferramentas de IA (só local)
+/.agents/
+/.claude/
+/.windsurf/
+/skills-lock.json
